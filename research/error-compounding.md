@@ -44,3 +44,30 @@ evidence, not just the endpoint curve.
 - Is "human time" a good proxy for step count or commitment count?
 - Does verification/backtracking turn commitment steps into recoverable ones (shifting H2 to H1)?
 - How much of the long tail is task heterogeneity rather than agent behavior?
+
+## Prior work (literature pass, 2026-12-01)
+
+**Aggregate curve shape (METR data)**
+- METR, *Measuring AI Ability to Complete Long Tasks* ([arXiv 2503.14499](https://arxiv.org/abs/2503.14499)): logistic in log2(human minutes), i.e. log-logistic; horizon doubles ~7 months. Run-level data: [METR/eval-analysis-public](https://github.com/METR/eval-analysis-public) (`reports/time-horizon-1-*/data/raw/runs.jsonl`).
+- Ord, [half-life](https://arxiv.org/abs/2505.05115): constant-hazard (exponential) model fits roughly; proposed as null hypothesis (= H1 at the human-minute level).
+- Hamilton, [Peto's Paradox and AI agents](https://gushamilton.github.io/lab/2026/01/23/petos-paradox-ai-agents/) and Ord's [follow-up](https://www.tobyord.com/writing/hazard-rates-for-ai-agents-decline): Weibull fits give k ≈ 0.6 for models, ≈ 0.37 for humans; k flat across model generations, improvement comes via λ. Weibull vs log-logistic tie on BIC but disagree ~20× at the 99% horizon.
+- Zhao, [Within-task hazards… unidentified by time-horizon curves](https://arxiv.org/abs/2611.32415): any log-logistic curve with β ≤ 1 is a mixture of constant-hazard curves, so the cross-sectional curve **cannot** distinguish declining hazard from task heterogeneity (H1 vs H3). Repeated runs identify it: P(both of two runs succeed) is the single-run curve shifted by 1/k on the log2 axis. On METR data, intervals suggest k > 1 (rising within-task hazard) for TH1.0 frontier models, under unverifiable assumptions.
+  → **Correction to the curve-shape test above:** k < 1 from the aggregate fit is not evidence for decreasing hazard; it is confounded with heterogeneity.
+
+**Within-trajectory dynamics**
+- Sinha et al., [The Illusion of Diminishing Returns](https://arxiv.org/abs/2509.09677) (ICLR 2026, [code](https://github.com/long-horizon-execution/measuring-execution)): per-step accuracy falls over turns; *self-conditioning*: errors in context raise later error rates (cascading, not memoryless). Thinking mitigates it.
+- [Beyond pass@1](http://arxiv.org/abs/2603.29231): decay faster than geometric; positive inter-step error correlation.
+- Arbuzov et al., [Beyond Exponential Decay](https://arxiv.org/abs/2505.24187): errors concentrate at sparse "key tokens" (5–10%), a two-rate model (the token-level analogue of H2). Position paper, synthesizes rather than measures.
+- Miranda, [AR error compounding: real or fiction?](https://cs.stanford.edu/people/brando9/2026/05/26/ar-error-compounding-real-or-fiction.html): LeCun's (1−e)^n needs independent, unrecoverable errors; proposes a recoverable on/off-manifold Markov model (closest published analogue of the G/B/D chain).
+- Meyerson et al., [MAKER: million-step task with zero errors](https://arxiv.org/abs/2511.09030): with decomposition + per-step voting, per-step error is driven down enough that geometric compounding is beaten on Towers of Hanoi; evidence that error *correction* changes the scaling law.
+
+**Locating the decisive step**
+- Zhang et al., [Which Agent Causes Task Failures and When?](https://arxiv.org/abs/2505.00212) (Who&When): formal *decisive error* = earliest step whose counterfactual fix flips failure to success; this is our "fatal step". Who&When Pro uses error injection into successful traces. AgentRx annotates "first unrecoverable critical failure". Step-level attribution accuracy is still low (~30–70%).
+
+**Theory background**
+- Ross & Bagnell (2010), [Efficient Reductions for Imitation Learning](https://proceedings.mlr.press/v9/ross10a.html): behaviour cloning's cost grows O(T²ε) from distribution shift; DAgger (recovery data) restores O(Tε).
+
+### What this changes for the project
+1. The H1-vs-H2 question is open and recognised; the aggregate METR curve alone can't settle it (Zhao). Repeated-run analysis on METR run data is a concrete, cheap first experiment.
+2. Evidence already points away from memoryless steps: self-conditioning (cascading) and key-token concentration (commitment-like).
+3. Our contribution should be the *bridge*: a recoverable-state model whose parameters (error, recovery, fatality, commitment density) predict the METR curve, estimated from decisive-step annotations.
